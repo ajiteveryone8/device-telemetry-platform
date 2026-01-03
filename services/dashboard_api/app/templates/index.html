@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Device Telemetry Dashboard</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card { border: 1px solid #e6e6e6; border-radius: 14px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #f0f0f0; }
+    .badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; display: inline-block; }
+    .OK { background: #eafaf0; }
+    .WARN { background: #fff7e6; }
+    .CRITICAL { background: #ffecec; }
+    a { color: #0b66c3; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .muted { color: #666; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>Device Telemetry Dashboard</h1>
+  <p class="muted">Local demo: Ingestion → SQS → Processor → Postgres + S3. Devices appear after you POST telemetry to the Ingestion API.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Devices</h2>
+      <table>
+        <thead>
+          <tr><th>Device</th><th>Last Seen (UTC)</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for d in devices %}
+          <tr>
+            <td><a href="/device/{{ d.device_id }}">{{ d.device_id }}</a></td>
+            <td>{{ d.last_seen }}</td>
+            <td><span class="badge {{ d.status }}">{{ d.status }}</span></td>
+          </tr>
+          {% endfor %}
+          {% if devices|length == 0 %}
+          <tr><td colspan="3" class="muted">No devices yet. POST telemetry to http://localhost:8082/telemetry</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Recent Alerts</h2>
+      <table>
+        <thead>
+          <tr><th>Time (UTC)</th><th>Device</th><th>Severity</th><th>Message</th></tr>
+        </thead>
+        <tbody>
+          {% for a in alerts %}
+          <tr>
+            <td>{{ a.ts }}</td>
+            <td>{{ a.device_id }}</td>
+            <td><span class="badge {{ a.severity }}">{{ a.severity }}</span></td>
+            <td>{{ a.message }}</td>
+          </tr>
+          {% endfor %}
+          {% if alerts|length == 0 %}
+          <tr><td colspan="4" class="muted">No alerts yet.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

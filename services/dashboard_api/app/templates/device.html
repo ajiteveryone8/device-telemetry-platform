@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Device {{ device.device_id if device else "" }}</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; }
+    .card { border: 1px solid #e6e6e6; border-radius: 14px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.04); margin-bottom: 16px;}
+    .badge { padding: 2px 10px; border-radius: 999px; font-size: 12px; display: inline-block; }
+    .OK { background: #eafaf0; }
+    .WARN { background: #fff7e6; }
+    .CRITICAL { background: #ffecec; }
+    a { color: #0b66c3; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #f0f0f0; }
+    .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+    .muted { color: #666; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <p><a href="/">← Back</a></p>
+  <h1>Device {{ device.device_id if device else "Unknown" }}</h1>
+  {% if device %}
+    <p class="muted">Last seen: {{ device.last_seen }} (UTC) • Status: <span class="badge {{ device.status }}">{{ device.status }}</span></p>
+  {% else %}
+    <p class="muted">Device not found yet. Send telemetry first.</p>
+  {% endif %}
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Last 6 hours telemetry</h2>
+        <canvas id="chart" height="120"></canvas>
+        <p class="muted">Range: {{ from_ts }} → {{ to_ts }}</p>
+      </div>
+
+      <div class="card">
+        <h2>Telemetry rows (latest 200)</h2>
+        <table>
+          <thead>
+            <tr><th>Time (UTC)</th><th>Temp</th><th>Volt</th><th>Current</th><th>FPS</th><th>Errors</th></tr>
+          </thead>
+          <tbody>
+            {% for r in rows[-200:] %}
+            <tr>
+              <td>{{ r.ts }}</td>
+              <td>{{ r.cpu_temp }}</td>
+              <td>{{ r.voltage }}</td>
+              <td>{{ r.current }}</td>
+              <td>{{ r.fps }}</td>
+              <td>{{ r.errors }}</td>
+            </tr>
+            {% endfor %}
+            {% if rows|length == 0 %}
+            <tr><td colspan="6" class="muted">No data yet.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Alerts</h2>
+        <table>
+          <thead>
+            <tr><th>Time (UTC)</th><th>Severity</th><th>Message</th></tr>
+          </thead>
+          <tbody>
+            {% for a in alerts %}
+            <tr>
+              <td>{{ a.ts }}</td>
+              <td><span class="badge {{ a.severity }}">{{ a.severity }}</span></td>
+              <td>{{ a.message }}</td>
+            </tr>
+            {% endfor %}
+            {% if alerts|length == 0 %}
+            <tr><td colspan="3" class="muted">No alerts.</td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const rows = {{ rows|tojson }};
+  const labels = rows.map(r => r.ts);
+  const cpu = rows.map(r => r.cpu_temp);
+  const v = rows.map(r => r.voltage);
+  const fps = rows.map(r => r.fps);
+
+  const ctx = document.getElementById("chart");
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        { label: 'CPU Temp (C)', data: cpu, spanGaps: true },
+        { label: 'Voltage (V)', data: v, spanGaps: true },
+        { label: 'FPS', data: fps, spanGaps: true },
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { ticks: { maxTicksLimit: 8 } }
+      }
+    }
+  });
+</script>
+</body>
+</html>
